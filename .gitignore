@@ -1,29 +1,36 @@
+# 原有設定（data 與 outputs 照常版本控管，讓組員不用重跑也能看結果）
+data/raw/*.parquet
+data/processed/
 __pycache__/
+_v7_transfer/
+outputs/v7/pit_work/
+
+# Python 與編輯器的暫存檔
 *.py[cod]
 .venv/
+.venv-win/
 .ipynb_checkpoints/
-.env
-.env.*
-!.env.example
 .idea/
 .vscode/
 .pytest_cache/
 .ruff_cache/
+.DS_Store
 
-# Local data, research output, and fitted models.
-/data/
-/features/
-/models/
-/results/
-/outputs/
+# 本機重跑的工作資料夾（前瞻日誌 paper_v7/ 要上傳 GitHub，用 commit 時間證明每天都是當天登記）
 /reproductions/
-/paper_v7/
-/*.csv
 
-# Local credentials and key material.
+# 帳號、金鑰等機密
+.env
+.env.*
+!.env.example
 *.pem
 *.key
 *.p12
 *.pfx
 credentials.json
 secrets.json
+
+.Rhistory
+.publish-check/
+.publish-index/
+*.log

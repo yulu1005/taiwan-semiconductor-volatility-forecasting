@@ -10,6 +10,7 @@ import pandas as pd
 from common import CFG
 from models import load, make_model, split
 from research_allocation_data import historical_data
+from research_equal_weight import equal_weight_nav
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -82,7 +83,10 @@ def research_data():
             values = weekly.assign(target=data["target"], after=weekly.a * weekly.sigma_p,
                                    realized=series.reindex(weekly.exec).to_numpy())
             risk[strategy] = records(values[["date", "a", "target", "sigma_p", "after", "realized"]])
-        data["m2"][key] = dict(rows=records(pd.DataFrame(rows)), risk=risk, nav=series_nav)
+        dates = nav[f"{period}|A"].dropna().index
+        equal_weight = equal_weight_nav(PROC, M2, year, dates, data["codes"])
+        data["m2"][key] = dict(rows=records(pd.DataFrame(rows)), risk=risk, nav=series_nav,
+                               equalWeight=equal_weight)
     return data
 
 
@@ -94,10 +98,13 @@ def build():
                 '<div class="section-title"><span class="tag">驗證')
     first, model1, model2, validation = [layout.index(marker) for marker in headings]
     footer = layout.index("<footer>", validation)
+    final_marker = '<div class="section-title"><span class="tag">期末報告'  # 期末報告區塊（15 有產生時才存在）
+    final = layout.index(final_marker, validation) if final_marker in layout else footer
     sections = {
         "model1": layout[model1:model2],
         "model2": layout[first:model1] + layout[model2:validation],
-        "validation": layout[validation:footer],
+        "validation": layout[validation:final],
+        "final": layout[final:footer],
     }
     sections["model2"] = re.sub(r'<div class="legend"><span><i class="sw"[^\n]+</div>\n(?=    <div class="chart" id="ch-nav")',
                                 "", sections["model2"], count=1)

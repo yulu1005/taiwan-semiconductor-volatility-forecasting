@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>V7 波動配置儀表板</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,9 +53,17 @@ h3 { font-size: 15px; color: var(--ink); margin: 0; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .panel .note { font-size: 13px; color: var(--muted); margin: 0; }
+.final-wrap { display: flex; flex-direction: column; gap: 16px; }
+.final-wrap[hidden] { display: none; }
+.final-figs { display: flex; flex-direction: column; gap: 16px; }
+.final-figs .panel { max-width: 1100px; }
+.wrap-table td { white-space: normal; min-width: 72px; }
+.final-notes { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.fig-img { width: 100%; height: auto; background: #fff; border-radius: 8px; border: 1px solid var(--line); }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--text2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+.sw.gap { height: 10px; background: repeating-linear-gradient(135deg, var(--muted) 0 1px, transparent 1px 4px); opacity: .7; }
 .sw.dash { background: repeating-linear-gradient(90deg, var(--ref) 0 5px, transparent 5px 8px) !important; }
 .chart { position: relative; width: 100%; }
 .chart svg { display: block; width: 100%; overflow: visible; }
@@ -87,10 +96,20 @@ select { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px; 
 .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
 .check { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 .check p { margin: 4px 0 0; font-size: 13px; }
+.intro { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; }
+.intro summary { cursor: pointer; color: var(--ink); font-weight: 700; font-size: 15px; }
+.intro-body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.intro-body .lead { margin: 0; color: var(--ink); font-size: 15px; max-width: 75ch; }
+.intro-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.intro-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.intro-card p { margin: 6px 0 0; font-size: 13px; }
+.strat-table td { white-space: normal; min-width: 90px; }
+.strat-name { font-size: 12px; color: var(--muted); }
 footer { font-size: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .panel, .kpi { transition: border-color .2s; } }
 </style>
 
+<noscript><p style="padding:16px;font-size:16px">這個儀表板需要 JavaScript 才能顯示圖表。請用 Chrome、Safari 或 Edge 打開 dashboard.html；Finder 的「快速查看」（空白鍵預覽）和 GitHub 網頁都不會執行 JavaScript。</p></noscript>
 <div class="wrap">
   <header class="top">
     <div>
@@ -102,12 +121,39 @@ footer { font-size: 12px; color: var(--muted); }
       <button type="button" id="btn-post" data-p="post" aria-pressed="true">2025–2026 事後評估</button>
     </div>
   </header>
+  <details class="intro" id="intro">
+    <summary>研究流程簡介（V7 說明書重點，點開閱讀）</summary>
+    <div class="intro-body">
+      <p class="lead">先預測每檔股票下週「會晃多大」（Model 1），再依晃動程度分配資金；整體太晃時，把一部分資金放回現金（Model 2）。目標是在控制風險下，提高扣成本後的 Sharpe Ratio。</p>
+      <div class="intro-grid">
+        <div class="intro-card"><h3>① 交易時點</h3><p>每週最後一個交易日收盤後決策，下一個交易日開盤成交，持有約 5 個交易日。報酬、標籤與相關性都用「開盤到開盤」，和資金實際承受風險的時間一致。</p></div>
+        <div class="intro-card"><h3>② 資料與可交易名單</h3><p>15 檔台灣半導體相關股票，研究期間 2016-11 至 2026-10（2015-06 起暖機）。過去 250 日平均成交 ≥ 3.5 億元、有效交易日 ≥ 200 天才可交易，每週約 8–13 檔。</p></div>
+        <div class="intro-card"><h3>③ Model 1：波動率預測</h3><p>標籤是未來 5 日開盤到開盤的年化波動。用 18 項特徵，從 117 個候選模型（4 個基準＋Ridge、Lasso、ElasticNet、LightGBM）中以三個驗證年的平均 QLIKE 選模，並用 2021 校準年決定 90% 預測區間的寬度。</p></div>
+        <div class="intro-card"><h3>④ Model 2：資金配置</h3><p>1. 風險預算 b ∝ σ̂^(−α)　2. Σ̂ = D R D（R 用 Ledoit–Wolf 常數相關收縮）　3. 風險平價求內部權重（單檔 ≤ 30%）　4. 股票曝險 a = min(1, 目標波動 ÷ 預測組合波動)，其餘放現金。</p></div>
+        <div class="intro-card"><h3>⑤ 三個設定的選擇順序</h3><p>相關性窗口（20／60 日，比 QLIKE）→ 目標波動率（策略 A 在 2017–2020 的中位數）→ α（策略 D 的三年平均 Sharpe）。規則都在看結果之前寫定。</p></div>
+        <div class="intro-card"><h3>⑥ 回測假設</h3><p>資金 3 億元；手續費 0.1425%（雙邊）、證交稅 0.3%（賣出）、滑價 5 bps；現金與無風險利率用臺灣銀行一年期定存機動利率。</p></div>
+      </div>
+      <h3>四組策略</h3>
+      <div class="tbl-wrap"><table class="strat-table"><tr><th>策略</th><th>個股波動率來源</th><th>風險預算</th><th>用來回答</th></tr>
+        <tr><td><b>A</b>：HV20＋等風險</td><td>過去 20 日歷史波動（HV20）</td><td>α = 0，每檔承擔相同風險</td><td>基準</td></tr>
+        <tr><td><b>B</b>：Model 1＋等風險</td><td>Model 1（Lasso）預測</td><td>α = 0，每檔承擔相同風險</td><td>A 比 B：機器學習預測有沒有幫助</td></tr>
+        <tr><td><b>C</b>：HV20＋α 風險預算</td><td>HV20</td><td>依選定的 α 偏向低波動股票</td><td>A 比 C：動態風險預算有沒有幫助</td></tr>
+        <tr><td><b>D</b>：Model 1＋α 風險預算</td><td>Model 1（Lasso）預測</td><td>依選定的 α 偏向低波動股票</td><td>四組一起看：兩者是否互補</td></tr></table></div>
+      <p class="note">本次依規則選到 α = 0，所以 C 與 A、D 與 B 的結果完全相同。</p>
+      <h3>資料切分</h3>
+      <div class="tbl-wrap"><table class="strat-table"><tr><th>用途</th><th>期間</th><th>說明</th></tr>
+        <tr><td>訓練＋驗證</td><td>2016-11 至 2024</td><td>逐年擴張：訓練至 2021／2022／2023 年底，分別驗證 2022／2023／2024，用來選模與選參</td></tr>
+        <tr><td>校準年</td><td>2021</td><td>訓練至 2020、預測 2021，用來決定 90% 預測區間寬度，不用於選模</td></tr>
+        <tr><td>事後評估</td><td>2025-01 至 2026-10</td><td>早期版本用過一次，只作事後評估，不當獨立證據</td></tr>
+        <tr><td>前瞻測試</td><td>規則凍結後每週</td><td>紙上交易（src/17_paper_v7.py），真正獨立的證據</td></tr></table></div>
+    </div>
+  </details>
 
   <section class="kpis" id="kpis" aria-label="關鍵指標"></section>
 
   <div class="section-title"><span class="tag">回測</span><h2>淨值、回撤與股票曝險</h2></div>
   <div class="panel">
-    <div class="legend"><span><i class="sw" style="background:var(--b)"></i>B：Model 1</span><span><i class="sw" style="background:var(--a)"></i>A：HV20</span><span><i class="sw dash"></i>0050（參考）</span></div>
+    <div class="legend"><span><i class="sw" style="background:var(--b)"></i>B：Model 1＋等風險</span><span><i class="sw" style="background:var(--a)"></i>A：HV20＋等風險</span><span><i class="sw dash"></i>0050（參考）</span><span class="strat-name">α = 0，所以 C＝A、D＝B</span></div>
     <div class="chart" id="ch-nav"></div>
     <p class="note" id="nav-note"></p>
   </div>
@@ -117,7 +163,7 @@ footer { font-size: 12px; color: var(--muted); }
   </div>
   <div class="grid2">
     <div class="panel"><h3>敏感度：不同設定下的 Sharpe</h3><div class="chart" id="ch-sens"></div><p class="note" id="sens-note"></p></div>
-    <div class="panel"><h3>統計檢定</h3><div class="tbl-wrap"><table id="tb-stats"></table></div><p class="note">B − A 為每日報酬差的年化平均，t 值用 Newey–West（HAC）。Deflated Sharpe 的試驗數為 6（窗口 2 種＋α 4 種）。</p></div>
+    <div class="panel"><h3>統計檢定</h3><div class="tbl-wrap"><table id="tb-stats"></table></div><p class="note">B − A 為每日報酬差的年化平均，t 值用 Newey–West（HAC）。Deflated Sharpe 的試驗數為 <span id="dsr-n"></span>（研究帳本 run_log.csv 中所有不同設定）。</p></div>
   </div>
 
   <div class="section-title"><span class="tag">MODEL 1</span><h2>波動率預測</h2></div>
@@ -127,8 +173,9 @@ footer { font-size: 12px; color: var(--muted); }
   </div>
   <div class="panel">
     <div class="ctrl"><label for="sel-sid">股票</label><select id="sel-sid"></select>
-      <div class="legend"><span><i class="sw" style="background:var(--b)"></i>Lasso 預測</span><span><i class="sw" style="background:var(--band);height:10px"></i>90% 預測區間</span><span><i class="sw" style="background:var(--a)"></i>HV20</span><span><i class="dotb" style="background:var(--ink)"></i>實際（未來 5 日）</span></div></div>
+      <div class="legend"><span><i class="sw" style="background:var(--b)"></i>Lasso 預測</span><span><i class="sw" style="background:var(--band);height:10px"></i>90% 預測區間</span><span><i class="sw" style="background:var(--a)"></i>HV20</span><span><i class="dotb" style="background:var(--ink)"></i>實際（未來 5 日）</span><span><i class="sw gap"></i>不可交易（空白）</span></div></div>
     <div class="chart" id="ch-pred"></div>
+    <p class="note"><b>為什麼有空白？</b>空白（灰色斜線）的週，代表這檔股票當週不在「可交易名單」：V7 規定過去 250 個交易日平均每天成交金額要 ≥ 3.5 億元、而且有效交易日 ≥ 200 天才能交易。不可交易的週不會放進投資組合，也不計入評分，所以這裡不畫預測線。把滑鼠移到空白處，可以看到當週的成交金額。</p>
     <div class="stats" id="pred-stats"></div>
   </div>
   <div class="grid2">
@@ -153,6 +200,25 @@ footer { font-size: 12px; color: var(--muted); }
     <div class="panel"><h3>特徵 PIT：刪掉截止日後的資料重算</h3><div class="tbl-wrap"><table id="tb-pit"></table></div><p class="note">比較完整資料與截斷資料重算後的特徵，檢查截止日前的數值是否一致。</p></div>
     <div class="panel"><h3>相關性檢查</h3><div class="checks" id="checks"></div></div>
   </div>
+  <div class="section-title"><span class="tag">期末報告</span><h2>Holdout 定位、總表與指南要求的圖</h2></div>
+  <p class="note" id="final-missing">還沒有期末報告統計：先執行 <code>src/18_final_report_stats.py</code>，再重跑這支儀表板程式。</p>
+  <div class="final-wrap" id="final-wrap" hidden>
+    <div class="panel"><h3>三段期間的定位</h3>
+      <div class="tbl-wrap"><table class="wrap-table">
+        <tr><th>名稱</th><th>期間</th><th>模型</th><th>性質</th></tr>
+        <tr><td><b>Holdout</b></td><td>2025-01 至 2026-10</td><td>v1（LGBM＋含黃金配置）</td><td>規格凍結後於 2026-11-12 只跑一次，之後不再重跑</td></tr>
+        <tr><td><b>事後評估</b></td><td>同一段期間</td><td>V7</td><td>V7 是看過 holdout 結果後才設計，只能當參考，不能稱為 holdout</td></tr>
+        <tr><td><b>前瞻測試</b></td><td>2026-12-08 起</td><td>V7（2026-12-04 凍結）</td><td>全新資料，V7 真正的樣本外檢驗（paper_v7/）</td></tr>
+      </table></div>
+      <p class="note">本儀表板其他區塊顯示的 2025–2026，都是 V7 的事後評估，不是 holdout。</p>
+    </div>
+    <div class="panel"><h3>總表（期末報告指南第 3 節）</h3>
+      <div class="ctrl"><div class="seg" id="final-seg" role="group" aria-label="總表分組"></div></div>
+      <div class="tbl-wrap"><table class="wrap-table" id="tb-final"></table></div>
+      <ul class="note final-notes" id="final-notes"></ul>
+    </div>
+    <div class="final-figs" id="final-figs"></div>
+  </div>
   <footer>資料來源：outputs/v7/tables（05_model1_v7、07_model2_v7、10_pit_check、12_correlation_checks、14_export_predictions）。由 src/15_build_dashboard.py 產生。</footer>
 </div>
 
@@ -163,6 +229,7 @@ try { const s = localStorage.getItem("v7dash-period"); if (s === "val" || s === 
 const $ = id => document.getElementById(id);                  // 小工具：用 id 找元素
 const pct = (v, d = 1) => v == null ? "—" : (v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(d) + "%";  // 小數 → 百分比文字（用正式負號）
 const num = (v, d = 2) => v == null ? "—" : (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);  // 數字文字（用正式負號）
+const nm = sid => (D.names && D.names[sid]) || "";              // 股票代號 → 中文名稱
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();  // 讀 CSS 顏色變數（跟著深淺色切換）
 
 function niceTicks(lo, hi, n) {                               // 產生好看的刻度
@@ -200,6 +267,18 @@ function lineChart(el, cfg) {
     g += `<line x1="${X(t)}" x2="${X(t)}" y1="${H - m.b}" y2="${H - m.b + 4}" stroke="${css("--muted")}"/><text x="${X(t)}" y="${H - 8}" text-anchor="middle">${mo ? y + "-07" : y}</text>`;
   }
   if (cfg.shadeFrom) { const t = Date.parse(cfg.shadeFrom); if (t < xs[xs.length - 1]) g += `<rect x="${X(t)}" y="${m.t}" width="${W - m.r - X(t)}" height="${H - m.t - m.b}" fill="${css("--chip")}" opacity=".55"/><text x="${X(t) + 6}" y="${m.t + 12}">${cfg.shadeLabel}</text>`; }  // 事後評估區塊
+  if (cfg.gaps) {                                             // 不可交易的週：灰色斜線區塊＋文字
+    g += `<defs><pattern id="gp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${css("--muted")}" stroke-width="1" opacity=".45"/></pattern></defs>`;
+    const edge = i => i <= 0 ? X(xs[0]) : i >= xs.length ? X(xs[xs.length - 1]) : (X(xs[i - 1]) + X(xs[i])) / 2;  // 區塊邊界取相鄰兩週的中點
+    for (let i = 0; i < xs.length; i++) {
+      if (!cfg.gaps.flags[i]) continue;
+      let j = i; while (j + 1 < xs.length && cfg.gaps.flags[j + 1]) j++;  // 找出連續不可交易的一段
+      const x0 = edge(i), x1 = edge(j + 1), w = Math.max(2, x1 - x0);
+      g += `<rect x="${x0}" y="${m.t}" width="${w}" height="${H - m.t - m.b}" fill="url(#gp)"/>`;
+      if (w > 46) g += `<text x="${x0 + w / 2}" y="${H - m.b - 8}" text-anchor="middle">不可交易</text>`;  // 夠寬才寫字
+      i = j;
+    }
+  }
   if (cfg.refY != null) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(cfg.refY)}" y2="${Y(cfg.refY)}" stroke="${css("--muted")}" stroke-width="1"/>`;  // 參考線（如淨值 = 1）
   if (cfg.band) {                                             // 預測區間：逐段畫填色多邊形（遇空值斷開）
     let seg = [];
@@ -229,7 +308,8 @@ function lineChart(el, cfg) {
     let html = `<div class="d">${cfg.x[i]}</div>`;
     cfg.series.forEach((s, k) => { const v = s.values[i]; hp[k].setAttribute("visibility", v == null ? "hidden" : "visible"); if (v != null) { hp[k].setAttribute("cx", x); hp[k].setAttribute("cy", Y(v)); } html += `<div><span style="color:${s.color}">●</span> ${s.name}：${v == null ? "—" : cfg.yFmt(v, true)}</div>`; });
     if (cfg.band && cfg.band.lo[i] != null) html += `<div>90% 區間：${cfg.yFmt(cfg.band.lo[i], true)} ～ ${cfg.yFmt(cfg.band.hi[i], true)}</div>`;
-    if (cfg.dots) html += `<div>實際：${cfg.dots.values[i] == null ? "尚無" : cfg.yFmt(cfg.dots.values[i], true)}</div>`;
+    if (cfg.gaps && cfg.gaps.flags[i]) html = `<div class="d">${cfg.x[i]}</div><div>本週不可交易，未進入投資組合</div><div style="color:var(--muted)">${cfg.gaps.why(i)}</div>`;  // 空白週只顯示原因
+    if (cfg.dots && !(cfg.gaps && cfg.gaps.flags[i])) html += `<div>實際：${cfg.dots.values[i] == null ? "尚無" : cfg.yFmt(cfg.dots.values[i], true)}</div>`;
     tip.innerHTML = html; tip.hidden = false;
     const left = x * r.width / W, w = tip.offsetWidth;        // 提示框放在游標旁，靠右邊時改放左邊
     tip.style.left = (left + 14 + w > r.width ? left - w - 14 : left + 14) + "px"; tip.style.top = "6px";
@@ -264,7 +344,7 @@ function bars(el, rows, fmt, noBar) {                        // noBar：只列�
 // ---------- 依期間更新的部分 ----------
 function renderPeriod() {
   const p = D.periods[P], k = p.kpi;                          // 目前期間的資料
-  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === P));  // 按鈕狀態
+  document.querySelectorAll(".seg button[data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === P));  // 按鈕狀態
   const tile = (lab, b, a, fmt, better) => {                  // 一張 KPI 卡：B 大字、A 小字、差距文字
     const diff = b - a, good = better === "high" ? diff > 0 : diff < 0;  // better：high＝越高越好、low＝越低越好、none＝不比較
     const verdict = better === "none" ? "" : (Math.abs(diff) < 1e-9 ? "相同" : (good ? "B 較佳" : "A 較佳"));
@@ -275,14 +355,14 @@ function renderPeriod() {
     + tile("平均股票曝險", k.B.expo, k.A.expo, v => pct(v, 0), "none") + tile("每年交易成本", k.B.cost, k.A.cost, v => pct(v), "low");
   const B = css("--b"), A = css("--a"), R = css("--ref");    // 目前主題的顏色
   lineChart($("ch-nav"), { label: "淨值曲線", x: p.nav.x, height: 300, refY: 1, yFmt: v => v.toFixed(2),
-    series: [{ name: "0050", values: p.nav.ref, color: R, dash: true, width: 1.5 }, { name: "A：HV20", values: p.nav.A, color: A }, { name: "B：Model 1", values: p.nav.B, color: B, width: 2.4 }] });
+    series: [{ name: "0050", values: p.nav.ref, color: R, dash: true, width: 1.5 }, { name: "A：HV20＋等風險", values: p.nav.A, color: A }, { name: "B：Model 1＋等風險", values: p.nav.B, color: B, width: 2.4 }] });
   const fin = s => s[s.length - 1];                           // 期末值
   $("nav-note").textContent = `期末淨值（期初 = 1）：B ${fin(p.nav.B).toFixed(2)}、A ${fin(p.nav.A).toFixed(2)}、0050 ${fin(p.nav.ref).toFixed(2)}。0050 只作參考，不是投資標的。`;
   const dd = s => { let mx = -Infinity; return s.map(v => (mx = Math.max(mx, v), v / mx - 1)); };  // 回撤 = 淨值 ÷ 前高 − 1
   lineChart($("ch-dd"), { label: "回撤", x: p.nav.x, height: 200, yMax: 0, yFmt: (v, t) => pct(v, t ? 1 : 0),
-    series: [{ name: "A：HV20", values: dd(p.nav.A), color: A, width: 1.6 }, { name: "B：Model 1", values: dd(p.nav.B), color: B, width: 1.8 }] });
+    series: [{ name: "A：HV20＋等風險", values: dd(p.nav.A), color: A, width: 1.6 }, { name: "B：Model 1＋等風險", values: dd(p.nav.B), color: B, width: 1.8 }] });
   lineChart($("ch-expo"), { label: "每週股票曝險", x: p.expo.x, height: 200, yMin: 0, yMax: 1.02, yFmt: (v, t) => pct(v, 0),
-    series: [{ name: "A：HV20", values: p.expo.A, color: A, step: true, width: 1.4 }, { name: "B：Model 1", values: p.expo.B, color: B, step: true, width: 1.6 }] });
+    series: [{ name: "A：HV20＋等風險", values: p.expo.A, color: A, step: true, width: 1.4 }, { name: "B：Model 1＋等風險", values: p.expo.B, color: B, step: true, width: 1.6 }] });
   const rows = D.sens.filter(r => r.p === P);                 // 敏感度
   dotPlot($("ch-sens"), rows);
   const wins = rows.filter(r => r.B > r.A).length;
@@ -301,20 +381,47 @@ function renderPeriod() {
 function renderPred() {
   const sid = $("sel-sid").value, d = D.preds[sid];           // 選到的股票
   const tr = (a) => a.map((v, i) => d.tr[i] ? v : null);      // 只畫「可交易」的週（不可交易時沒有進入配置）
-  lineChart($("ch-pred"), { label: `${sid} 預測與實際波動`, x: d.x, height: 280, yMin: 0, yFmt: (v, t) => pct(v, 0), shadeFrom: "2025-01-01", shadeLabel: "事後評估",
+  const why = i => {                                          // 說明這週為何不可交易
+    const r = [];
+    if (d.adv[i] != null && d.adv[i] < 3.5) r.push(`250 日平均成交 ${d.adv[i].toFixed(2)} 億元，低於 3.5 億`);
+    if (d.nv[i] != null && d.nv[i] < 200) r.push(`有效交易日 ${d.nv[i]} 天，少於 200 天`);
+    return r.length ? r.join("；") : "尚未上市滿一年或資料不足";
+  };
+  lineChart($("ch-pred"), { label: `${sid} ${nm(sid)} 預測與實際波動`, x: d.x, height: 280, yMin: 0, yFmt: (v, t) => pct(v, 0), shadeFrom: "2025-01-01", shadeLabel: "事後評估",
+    gaps: { flags: d.tr.map(t => !t), why },
     band: { lo: tr(d.lo), hi: tr(d.hi) }, dots: { values: tr(d.y) },
     series: [{ name: "HV20", values: tr(d.hv), color: css("--a"), width: 1.3 }, { name: "Lasso", values: tr(d.ml), color: css("--b"), width: 2 }] });
   const idx = d.x.map((_, i) => i).filter(i => d.tr[i] && d.y[i] != null && d.ml[i] != null);  // 有實際值的可交易週
   const q = (p, y) => { const x = (y / p) ** 2; return x - Math.log(x) - 1; };  // QLIKE
   const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
   const cov = mean(idx.map(i => d.y[i] >= d.lo[i] && d.y[i] <= d.hi[i] ? 1 : 0));
-  $("pred-stats").innerHTML = idx.length ? `可交易且已有實際值的週：<b>${idx.length}</b>　落在 90% 區間：<b>${pct(cov, 0)}</b>　QLIKE：Lasso <b>${mean(idx.map(i => q(d.ml[i], d.y[i]))).toFixed(3)}</b>、HV20 <b>${mean(idx.map(i => q(d.hv[i], d.y[i]))).toFixed(3)}</b>（含 2021 與事後評估期，與正式評分範圍不同）`
+  const nGap = d.tr.filter(t => !t).length;                   // 不可交易的週數
+  $("pred-stats").innerHTML = idx.length ? `不可交易：<b>${nGap}</b> / ${d.tr.length} 週　可交易且已有實際值的週：<b>${idx.length}</b>　落在 90% 區間：<b>${pct(cov, 0)}</b>　QLIKE：Lasso <b>${mean(idx.map(i => q(d.ml[i], d.y[i]))).toFixed(3)}</b>、HV20 <b>${mean(idx.map(i => q(d.hv[i], d.y[i]))).toFixed(3)}</b>（含 2021 與事後評估期，與正式評分範圍不同）`
     : "這檔股票在預測期間沒有進入可交易名單。";
 }
 
 // ---------- 不隨期間改變的部分 ----------
+function renderFinal() {                                     // 期末報告區塊：三段期間、總表、四張圖
+  if (!D.final) return;                                      // 沒跑 18 就保留提示文字
+  $("final-missing").hidden = true; $("final-wrap").hidden = false;
+  const groups = [["驗證期", "驗證期"], ["Holdout（v1）", "Holdout"], ["事後評估與前瞻", "事後評估|前瞻"]];  // 三組欄位
+  const draw = (k) => {                                      // 畫出第 k 組的表
+    const re = new RegExp("^(" + groups[k][1] + ")"), idx = D.final.cols.map((c, i) => re.test(c) ? i : -1).filter(i => i >= 0);
+    $("tb-final").innerHTML = `<tr><th>指標</th>${idx.map(i => `<th>${D.final.cols[i].replace("｜", "<br>")}</th>`).join("")}</tr>`
+      + D.final.rows.map(r => `<tr><td>${r.m}</td>${idx.map(i => `<td>${r.v[i]}</td>`).join("")}</tr>`).join("");
+    document.querySelectorAll("#final-seg button").forEach((b, j) => b.setAttribute("aria-pressed", j === k));
+  };
+  $("final-seg").innerHTML = groups.map((g, k) => `<button type="button" data-k="${k}">${g[0]}</button>`).join("");
+  document.querySelectorAll("#final-seg button").forEach(b => b.addEventListener("click", () => draw(+b.dataset.k)));
+  draw(0);
+  $("final-notes").innerHTML = D.final.notes.map(n => `<li>${n}</li>`).join("");
+  $("final-figs").innerHTML = D.final.figs.map(f => `<div class="panel"><img class="fig-img" src="${f.src}" alt="${f.cap}" loading="lazy"><p class="note">${f.cap}</p></div>`).join("");
+}
+
 function renderStatic() {
   $("asof").textContent = D.asof; $("tgt1").textContent = pct(D.rules.target);
+  if ($("dsr-n")) $("dsr-n").textContent = D.dsrTrials ?? 6;  // Deflated Sharpe 的試驗次數
+  renderFinal();
   const ys = ["y2022", "y2023", "y2024", "avg", "post"], mins = Object.fromEntries(ys.map(c => [c, Math.min(...D.m1.map(r => r[c]))]));  // 每欄最低值
   $("tb-m1").innerHTML = `<tr><th>模型</th><th>2022</th><th>2023</th><th>2024</th><th>三年平均</th><th>2025–26</th></tr>`
     + D.m1.map((r, i) => `<tr class="${i === 0 ? "main" : ""}"><td>${r.model}</td>${ys.map(c => `<td class="${r[c] === mins[c] ? "best" : ""}">${r[c].toFixed(3)}</td>`).join("")}</tr>`).join("");
@@ -341,11 +448,11 @@ function renderStatic() {
     + `<div class="check"><h3>相關矩陣數值 <span class="pill ok">通過</span></h3><p>${c.weeks} 週全部對稱、對角線為 1、特徵值非負。收縮把 20 日最大條件數從 ${Math.round(c.condRaw)} 降到 ${Math.round(c.condShrink)}。</p></div>`
     + `<div class="check"><h3>權重穩定性</h3><p>每週內部權重變動：2022–24 A ${pct(c.stab["2022–2024|A"])}、B ${pct(c.stab["2022–2024|B"])}；2025–26 A ${pct(c.stab["2025–2026|A"])}、B ${pct(c.stab["2025–2026|B"])}。</p></div>`;
   const sel = $("sel-sid"), ids = Object.keys(D.preds).filter(s => D.preds[s].tr.some(Boolean)).sort();  // 有進入過可交易名單的股票
-  sel.innerHTML = ids.map(s => `<option value="${s}" ${s === "2330" ? "selected" : ""}>${s}</option>`).join("");
+  sel.innerHTML = ids.map(s => `<option value="${s}" ${s === "2330" ? "selected" : ""}>${s} ${nm(s)}</option>`).join("");
   sel.addEventListener("change", renderPred);
 }
 
-document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { P = b.dataset.p; renderPeriod(); }));  // 期間切換
+document.querySelectorAll(".seg button[data-p]").forEach(b => b.addEventListener("click", () => { P = b.dataset.p; renderPeriod(); }));  // 期間切換
 renderStatic(); renderPeriod(); renderPred();                 // 第一次畫面
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { renderPeriod(); renderPred(); }, 150); });  // 視窗大小改變時重畫
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderPeriod(); renderPred(); });  // 深淺色切換時重畫（顏色從 CSS 讀）

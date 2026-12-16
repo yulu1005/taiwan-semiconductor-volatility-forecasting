@@ -1,7 +1,7 @@
 == 02_build_dataset.py: exit 0
 
 == 03_features_labels.py: exit 0
-<local path>:402: RuntimeWarning: invalid value encountered in sqrt
+/usr/local/lib/python3.13/site-packages/pandas/core/arraylike.py:402: RuntimeWarning: invalid value encountered in sqrt
   result = getattr(ufunc, method)(*inputs, **kwargs)
 
 == 03b_features_v2.py: exit 0

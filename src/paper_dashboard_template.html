@@ -1,0 +1,149 @@
+<style>[data-view="paper"]:not([hidden]){display:flex;flex-direction:column;gap:16px}</style>
+<section data-view="paper" hidden>
+  <header class="page-title"><h1>前瞻紙上交易</h1></header>
+  <div id="paper-summary" class="overview-metrics"></div>
+  <section class="panel">
+    <h3>每週目標配置</h3>
+    <p id="paper-status" role="status"></p>
+    <div id="paper-controls" hidden>
+      <label>決策日 <select id="paper-date"></select></label>
+      <label>策略 <select id="paper-strategy"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+      <div id="paper-weights" style="display:flex;height:22px;margin:16px 0;border-radius:5px;overflow:hidden"></div>
+      <div class="research-table" id="paper-assets"></div>
+      <h3>模擬成交</h3>
+      <div class="research-table" id="paper-trades"></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>前瞻淨值與績效</h3>
+    <div id="paper-nav"></div>
+    <div class="research-table" id="paper-performance"></div>
+  </section>
+</section>
+<!-- SCRIPT -->
+<script>
+(() => {
+  const data = /*__PAPER__*/null;
+  const el = id => document.getElementById("paper-" + id);
+  const strategies = ["A", "B", "C", "D"];
+  const colors = ["#64748b", "#2563eb", "#0f766e", "#9333ea", "#b45309", "#be185d"];
+  const pct = v => new Intl.NumberFormat("zh-TW", {style:"percent", maximumFractionDigits:2}).format(v);
+  const money = v => new Intl.NumberFormat("zh-TW", {maximumFractionDigits:0}).format(v);
+  const number = v => v == null || v === "" || !Number.isFinite(Number(v)) ? "—" : Number(v).toFixed(2);
+  function add(parent, tag, value) {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    parent.append(node);
+    return node;
+  }
+  function table(parent, heads, rows) {
+    parent.replaceChildren();
+    const t = add(parent, "table", "");
+    const header = add(t.createTHead(), "tr", "");
+    heads.forEach(label => add(header, "th", label).scope = "col");
+    const body = t.createTBody();
+    rows.forEach(values => {
+      const row = add(body, "tr", "");
+      values.forEach(value => add(row, "td", value));
+    });
+  }
+  const decisions = data.days.filter(day => Object.keys(day.targets).length);
+  const latest = data.days.at(-1);
+  for (const [label, value] of [
+    ["規則凍結日", data.frozen?.slice(0, 10) ?? "—"],
+    ["最近登記日", latest?.date ?? "—"],
+    ["已登記交易日", data.days.length],
+    ["最近一次週決策", decisions.at(-1)?.date ?? "—"],
+  ]) {
+    const card = add(el("summary"), "div", "");
+    card.className = "panel";
+    add(card, "span", label);
+    add(card, "strong", value);
+  }
+  if (latest) add(el("summary"), "p", "最近登記的現金年利率 " + pct(latest.cash_rate));
+  el("status").textContent = "等待首次週決策";
+  if (decisions.length) {
+    el("controls").hidden = false;
+    decisions.slice().reverse().forEach(day => {
+      add(el("date"), "option", day.date).value = day.date;
+    });
+    function renderAllocation() {
+      const day = decisions.find(row => row.date === el("date").value);
+      const strategy = el("strategy").value;
+      const target = day.targets[strategy];
+      const week = data.weekly[strategy].find(row => row.date === day.date);
+      el("status").textContent = week ? "模擬成交日 " + week.exec : "等待模擬成交";
+      const cash = Math.max(0, 1 - target.w.reduce((sum, value) => sum + value, 0));
+      const assets = [...target.sids.map((sid, idx) => [sid, target.w[idx]]), ["現金", cash]];
+      el("weights").replaceChildren();
+      assets.forEach(([sid, weight], i) => {
+        const bar = add(el("weights"), "span", "");
+        bar.title = sid + " " + pct(weight);
+        bar.style.width = pct(weight).replace(/\s/g, "");
+        bar.style.background = sid === "現金" ? "#94a3b8" : colors[i % colors.length];
+      });
+      table(el("assets"), ["股票代號／現金", "目標權重"], assets.map(([sid, w]) => [sid, pct(w)]));
+      el("trades").replaceChildren();
+      if (!week) return;
+      add(el("trades"), "p", "交易成本 NT$ " + money(week.cost));
+      const trades = data.trades[strategy].filter(row => row.exec === week.exec);
+      if (!trades.length) add(el("trades"), "p", "本次沒有買賣");
+      else {
+        const detail = add(el("trades"), "div", "");
+        table(detail, ["股票代號", "方向", "成交金額（元）"],
+          trades.map(row => [row.sid, Number(row.value) > 0 ? "買進" : "賣出", money(Math.abs(row.value))]));
+      }
+    }
+    el("date").addEventListener("change", renderAllocation);
+    el("strategy").addEventListener("change", renderAllocation);
+    renderAllocation();
+  }
+  const dates = [...new Set(strategies.flatMap(s => data.nav[s].map(row => row.date)))].sort();
+  if (dates.length < 2 || !data.capital) {
+    add(el("nav"), "p", "累積至少兩筆每日淨值後顯示折線圖。");
+  } else {
+    const values = strategies.flatMap(s => data.nav[s].map(row => Number(row.nav) / data.capital * 100));
+    const low = Math.min(100, ...values);
+    const high = Math.max(100, ...values);
+    const span = high - low || 1;
+    const chart = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    chart.setAttribute("viewBox", "0 0 640 260");
+    chart.setAttribute("role", "img");
+    chart.setAttribute("aria-label", "各策略前瞻淨值，起始資金為 100");
+    chart.style.width = "100%";
+    function svg(tag, attrs, label = "") {
+      const item = document.createElementNS(chart.namespaceURI, tag);
+      Object.entries(attrs).forEach(([key, value]) => item.setAttribute(key, value));
+      item.textContent = label;
+      chart.append(item);
+    }
+    for (const level of new Set([low, (high + low) / 2, high])) {
+      const y = 220 - (level - low) * 190 / span;
+      svg("line", {x1:54, x2:624, y1:y, y2:y, stroke:"#94a3b8", opacity:0.45});
+      svg("text", {x:4, y:y+4, fill:"currentColor", "font-size":12}, number(level));
+    }
+    strategies.forEach((s, i) => {
+      const points = data.nav[s].map(row => {
+        const x = 54 + dates.indexOf(row.date) * 570 / (dates.length - 1);
+        const y = 220 - (Number(row.nav) / data.capital * 100 - low) * 190 / span;
+        return x + "," + y;
+      });
+      svg("polyline", {points:points.join(" "), fill:"none", stroke:colors[i], "stroke-width":2,
+        "stroke-dasharray":i >= 2 ? "5 4" : "none"});
+    });
+    svg("text", {x:54, y:244, fill:"currentColor", "font-size":12}, dates[0]);
+    svg("text", {x:624, y:244, fill:"currentColor", "font-size":12, "text-anchor":"end"}, dates.at(-1));
+    add(el("nav"), "p", "淨值指數（起始資金＝100）");
+    el("nav").append(chart);
+    strategies.forEach((s, i) => {
+      const legend = add(el("nav"), "span", "策略 " + s + (i < 2 ? "（實線）　" : "（虛線）　"));
+      legend.style.color = colors[i];
+    });
+  }
+  if (data.performance.length) {
+    table(el("performance"), ["策略", "調整次數", "淨報酬", "最大回撤", "年化 Sharpe"],
+      data.performance.map(row => [row.strategy, row.rebalances, pct(row.net_return), pct(row.max_drawdown),
+        number(row.annualized_sharpe)]));
+  }
+})();
+</script>

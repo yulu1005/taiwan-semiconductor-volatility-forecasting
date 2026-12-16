@@ -3,15 +3,16 @@
 .research-nav{position:fixed;inset:0 auto 0 0;width:224px;background:var(--shell);color:white;padding:28px 14px;z-index:10}
 .research-nav strong{display:block;font-size:20px;padding:0 10px 20px}.research-nav button{display:block;width:100%;border:0;border-radius:8px;background:none;color:var(--shell-muted);font:inherit;padding:12px 10px;text-align:left;cursor:pointer}
 .research-nav button[aria-current="page"]{background:#245ed1;color:white}.research-nav button:focus-visible,select:focus-visible{outline:2px solid #ad85ff;outline-offset:2px}
-.wrap{max-width:none!important;margin-left:224px!important;width:auto!important;padding:24px!important}.wrap>.top{display:none}
+.wrap{max-width:none!important;margin-left:224px!important;width:auto!important;padding:24px!important}.wrap>.top{display:none}.wrap>.intro{display:none}.alloc-group .nm{display:block;font-size:10px;white-space:nowrap;color:var(--muted)}#guide-body .intro-body{margin-top:0}
 [hidden]{display:none!important}.page-title{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:15px}
 .research-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
 .research-grid>*{min-width:0}.overview-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .overview-metrics strong{display:block;margin:5px 0;font-size:clamp(15px,1.7vw,25px);font-variant-numeric:tabular-nums}
 .overview-metrics span,.explain{color:var(--muted);font-size:13px}.status-good{color:var(--cash)}.status-risk{color:#a6263c}
 .mix-view{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:20px;padding:12px 0}
-.mix-ring{width:165px;height:165px;border-radius:50%;display:grid;place-items:center;flex:none}
-.mix-ring strong{display:grid;place-items:center;text-align:center;background:var(--panel,#fff);color:var(--ink);border-radius:50%;width:116px;height:116px;padding:6px;font-size:13px}
+.mix-ring{--equity-share:0%;background:conic-gradient(var(--stock) 0 var(--equity-share),var(--cash) var(--equity-share) 100%);width:165px;height:165px;border-radius:50%;display:grid;place-items:center;flex:none}
+.mix-ring-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;background:var(--surface,#fff);color:var(--ink);border-radius:50%;width:116px;height:116px;padding:6px;font-size:13px}
+.mix-breakdown p{margin:0}.mix-breakdown p+p{margin-top:14px}.mix-profit b{font-size:1.1em;white-space:nowrap}
 .research-table{overflow:auto}.assets-table{max-height:280px}.assets-table thead th{position:sticky;top:0;z-index:1;background:var(--chip)}.assets-table tfoot th{position:sticky;bottom:0;background:var(--chip)}
 .bars-scroll{overflow:auto}.alloc-axis{display:flex;gap:6px;margin:17px 0 0;align-items:stretch;min-width:270px}
 .axis-scale{width:34px;height:158px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;color:var(--muted);font-size:10px}
@@ -32,10 +33,13 @@
   <button type="button" data-page="model1">波動率預測</button>
   <button type="button" data-page="model2">策略配置與績效</button>
   <button type="button" data-page="validation">研究驗證與診斷</button>
+  <button type="button" data-page="analysis">研究結果與異常分析</button>
+  <button type="button" data-page="final">期末報告</button>
+  <button type="button" data-page="guide">研究說明</button>
 </nav>
 <main>
   <section data-view="overview">
-    <header class="page-title"><div><h1>資產配置總覽</h1><p class="sub">2025–2026 事後評估 · 策略 B（Lasso）</p></div>
+    <header class="page-title"><div><h1>資產配置總覽</h1><p class="sub">2025–2026 事後評估 · 策略 B：Model 1（Lasso）＋等風險預算</p></div>
       <label>決策日 <select id="overview-date"></select></label></header>
     <div class="overview-metrics" id="overview-metrics" aria-live="polite"></div>
     <div class="research-grid">
@@ -44,7 +48,7 @@
         <p class="explain">金額按成交日調整前總資產及目標權重計算；當週未配置的股票權重為 0。</p></section>
       <section class="panel"><h3>最近五次個股配置</h3><p class="explain">點選圖例可突出單一資產，保留各期 100% 的基準。</p>
         <div class="bars-scroll" id="overview-history"></div><div class="segments-key" id="overview-legend"></div></section>
-      <section class="panel"><h3>同日 A／B 配置比較</h3><p class="explain">灰色 A · HV20　藍色 B · Lasso</p><div class="bars-scroll" id="overview-comparison"></div></section>
+      <section class="panel"><h3>同日 A／B 配置比較</h3><p class="explain">灰色 A：HV20＋等風險　藍色 B：Model 1（Lasso）＋等風險</p><div class="bars-scroll" id="overview-comparison"></div></section>
     </div>
   </section>
   <section data-view="model1" hidden>
@@ -67,10 +71,90 @@
     <section class="panel wide"><h3>整段期間的股票與現金配置</h3>
       <p class="explain">藍色區域是股票，其餘是現金，依下方所選策略同步更新。</p><div class="chart" id="m2-cash-mix"></div></section>
     <section class="panel wide"><h3>目標、預測與已實現波動率</h3>
-      <label>策略 <select id="m2-risk-strategy"><option>A</option><option selected>B</option><option>C</option><option>D</option></select></label>
+      <label>策略 <select id="m2-risk-strategy"><option value="A">A：HV20＋等風險</option><option value="B" selected>B：Model 1＋等風險</option><option value="C">C：HV20＋α 風險預算</option><option value="D">D：Model 1＋α 風險預算</option></select></label>
       <div class="legend"><span style="color:#64748b">目標</span><span style="color:#b73d52">純股票預測</span><span style="color:#2563eb">配置後預測</span><span style="color:#008871">截至成交日收盤已實現</span></div>
       <div class="chart" id="m2-risk"></div><p class="explain">實際波動率由截至成交日收盤的最近五筆淨值對數報酬年化，供事後風險診斷。</p>
       <div class="research-table" id="m2-target-attainment"></div></section>
+  </section>
+  <section data-view="analysis" hidden id="insights">
+<style>
+#insights{line-height:1.7;min-width:0}
+#insights .panel{margin:16px 0;padding:22px;scroll-margin-top:20px}
+#insights h2{font-size:19px;margin:0 0 12px}
+#insights p{margin:10px 0;color:var(--text2);font-size:14px}
+#insights .jump{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+#insights a{color:var(--b);border:1px solid var(--line);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px}
+#insights .scroll{overflow:auto}
+#insights table{width:100%;font-size:14px;border-collapse:collapse}
+#insights td,#insights th{padding:8px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--line)}
+#insights tr>:first-child{text-align:left}
+#insights .heat td{font-size:12px;padding:8px 4px;text-align:center}
+#insights .call{border-left:3px solid var(--b);padding:10px 14px;background:color-mix(in srgb,var(--b) 7%,transparent)}
+#insights label{display:inline-block;margin:6px 16px 6px 0;font-size:14px}
+#insights input{accent-color:var(--b);vertical-align:middle}
+#insights .bars{display:flex;flex-direction:column;gap:5px}
+#insights .bars div{display:grid;grid-template-columns:88px 1fr 76px;align-items:center;font-size:13px}
+#insights .bars b{position:relative;height:14px;background:linear-gradient(to right,transparent 49.9%,var(--muted) 50%,transparent 50.2%)}
+#insights .bars i{position:absolute;height:100%;border-radius:3px}
+#insights output{display:block;font-weight:600}
+</style>
+<h1>研究結果與異常分析</h1>
+<p>驗證期 2022–2024　／　事後評估 2025 年 1 月至 2026 年 10 月。以下兩段歷史資料均不作為 V7 新封存證據。</p>
+<div class="jump"><a href="#qa1">01　績效差異</a><a href="#qa3">02　報酬來源</a><a href="#qa5">03　預測與風險</a><a href="#qa8">04　回測檢查</a></div>
+<article class="panel" id="qa1"><h2>01　策略 B 的 Sharpe 為什麼由負轉正？</h2>
+<p class="call">驗證期內，B 在 2022 年和 2024 年都虧損，2023 年的反彈不足以彌補。到了事後評估期，B 與等權重基準同步大漲，B 的日均報酬超過定存利率，Sharpe 因此轉正。</p>
+<p>年化平均超額報酬從 −10.50% 升至 57.73%。同期波動也上升，Sharpe 轉正的關鍵在於超額報酬轉正。</p>
+<div class="scroll" id="qa-sharpe"></div>
+<p>兩期均以每日淨值報酬扣除按日曆天數計算的定存利息。Sharpe ＝ 每日超額報酬平均 ÷ 其樣本標準差 × √252。複合年化報酬率不直接代入 Sharpe。</p></article>
+<article class="panel"><h2>02　為什麼年化報酬高達 60%～75%？</h2>
+<p class="call">兩個策略都趕上了同一波股票池上漲，而且漲幅集中在少數月份。2025 年 9 月、2026 年 1 月和 5 月，A、B 每個月都賺超過 20%。以 B 為例，光這三個月的漲幅連乘，就讓資金接近翻倍。這些大漲月份落在短短約 22 個月內，拉高了整段期間的複合年化報酬。</p>
+<p>同一期間，不用 ML 的等權重基準也有 74.63% 年化報酬。這支持股票池行情是共同因素，但無法單靠淨值判斷哪些個股或產業事件帶動上漲。</p>
+<p>事後評估共 433 筆日報酬。B 的首日收盤淨值約 3.018 億元，期末約 7.895 億元。按 (期末 ÷ 首日收盤) 的 252/433 次方減 1，年化約 74.99%。</p>
+<label>比較策略 <select id="qa-strategy"><option value="B">B · Lasso</option><option value="A">A · HV20</option></select></label>
+<label>期間 <select id="qa-period"><option value="post">事後評估</option><option value="val">驗證期</option></select></label>
+<div id="qa-grid" class="scroll heat"></div>
+<p>月報酬率（%） · 藍色為正，橘色為負，顏色越深代表幅度越大。首月從首日收盤計算，空格代表沒有資料。</p>
+<p class="call" id="qa-why"></p>
+<div id="qa-top" class="call"></div>
+<label><input type="checkbox" id="qa-zero" checked> 顯示最佳三個月報酬歸零情境（橘色虛線）</label>
+<div class="chart" id="qa-chart"></div>
+<p id="qa-out"></p><p>藍線為原始淨值。事後選出月報酬最高的三個月，將這些月份的每日報酬設為零，其餘日報酬不變。此情境用來檢查報酬集中度，無法事前交易。</p></article>
+<article class="panel" id="qa3"><h2>03　為什麼 0050 上漲，策略卻虧損？</h2>
+<p class="call">0050 漲了，不代表我們持有的股票組合也會漲。驗證期 0050 年化報酬為 +14.61%，同一研究股票池採等權重卻已是 −7.78%，策略 B 又比等權重低約 2.57 個百分點。這個落差在換成 Lasso 之前就存在。</p>
+<p>驗證期扣成本年化報酬與 0050 買進持有參考值</p><div id="qa-bars" class="bars"></div>
+<p>同期 15 檔等權重基準也虧損。研究股票池集中在晶圓製造相關產業，且可能持有現金。0050 追蹤大型股，成分、權重與曝險不同。個股貢獻仍需另做歸因。</p></article>
+<article class="panel"><h2>04　高報酬可以歸功於機器學習嗎？</h2>
+<p class="call">現有結果無法把高報酬歸功於 ML。同一股票池即使採用簡單等權重，年化報酬也有 74.63%。B 較明顯的差異是淨值波動較小。</p><div id="qa-compare" class="scroll"></div>
+<p>事後評估中，B 與等權重年化報酬僅差 0.36 個百分點，B 波動較低。評估 ML 的額外效果應比較配置規則相同的 B 和 A。這段歷史結果不足以確認優勢能持續。</p>
+<p>0050 採期末總表口徑，事後評估從 2025/01/02 起算，未另扣交易成本。策略曲線從 01/06 起算，配置頁的 0050 曲線也對齊 01/06。</p></article>
+<article class="panel" id="qa5"><h2>05　為什麼預測較準，策略還是虧損？</h2>
+<p class="call">模型估計的是股價可能波動多大。即使準確預測一檔股票會大幅波動，只要仍持有它，股價下跌時就會產生損失。驗證期的結果正好說明這個差別。</p>
+<div id="qa-loss" class="scroll"></div>
+<p>QLIKE 越小，波動率預測損失越低。驗證期 Lasso 改善約 19.9%，但模型沒有預測漲跌方向。股價下跌時，即使估對風險，持股仍可能虧損。</p></article>
+<article class="panel"><h2>06　20.94% 的風險目標從哪裡來？</h2>
+<p class="call">我們用傳統策略在歷史上典型的風險水準當共同目標。取中位數能減少少數極端波動週對目標的影響，讓 A、B 在相同風險設定下比較。</p>
+<p>以 2017–2020 年策略 A 的 HV20 與等風險權重估算每週純股票組合年化波動率。208 週排除 13 個例外週，剩下 195 週由小到大排列，第 98 筆為 20.9353%。各策略共用這個中位數。</p></article>
+<article class="panel"><h2>07　為什麼實際波動仍可能超標？</h2>
+<p class="call">股票比重依決策當下的預測決定。若預測偏低，就會保留過多股票。例如預測 40% 時，約有一半資金留在股票，若實際波動達 65%，配置後的波動仍會接近 34%，超過 20.94% 的目標。</p>
+<p>試著提高實際波動率，觀察預測低估時會發生什麼。股票比重取 100% 與「目標 ÷ 預測波動率」的較小值。</p>
+<label>股票組合預測波動 <input id="qa-pred" type="range" min="5" max="150" value="40"> <b id="qa-p"></b></label>
+<label>股票組合實際波動 <input id="qa-real" type="range" min="5" max="150" value="65"> <b id="qa-r"></b></label>
+<div style="background:#a1adbe;height:14px;border-radius:7px;overflow:hidden"><div id="qa-fill" style="background:var(--b);height:100%"></div></div>
+<output class="call" id="qa-sim"></output>
+<p>假設資金 3 億元、權重固定、現金波動為零，忽略交易成本。藍色為股票，灰色為現金。這是教學模擬，未改動歷史回測。</p></article>
+<article class="panel" id="qa8"><h2>08　回測數字經得起檢查嗎？</h2>
+<p class="call">兩期都用相同公式，從每日淨值重算的報酬率與 Sharpe 均能對上原表。這排除了兩期算法不同的疑慮，但真實成交成本與底層行情仍需查證。</p>
+<div id="qa-check" class="scroll"></div>
+<p>以保存的每日淨值重新計算 A、B，與回測表比較至小數第 4 位。年化報酬採首日收盤起算，未含首日開盤至收盤損益。</p>
+<p><strong>已核對的歷史紀錄</strong>　兩期每筆週調整的成交日均晚於決策日，目標股票比重不超過 100%。按手續費 0.1425%、滑價 5 bps 和賣出稅 0.3% 重算成本，與週紀錄相符。</p>
+<p class="call"><strong>仍需驗證</strong>　單筆最大成交額約占過去 20 日均額的 60.46%，固定滑價可能低估成本。尚未完整重建原始行情、除權息與逐日持股。績效驗算不能排除資料洩漏。</p></article>
+</section>
+  <section data-view="final" hidden>
+    <!-- FINAL -->
+  </section>
+  <section data-view="guide" hidden>
+    <header class="page-title"><div><h1>研究說明</h1><p class="sub">V7 研究說明書重點整理</p></div></header>
+    <section class="panel wide" id="guide-body"></section>
   </section>
   <section data-view="validation" hidden>
     <!-- VALIDATION -->
@@ -87,10 +171,14 @@ const research = /*__RESEARCH__*/null;
 const el = id => document.getElementById(id);
 const names = [...research.codes.map(code=>research.names[code]||code),"現金"];
 const ids = [...research.codes,"現金"];
+const SN = {A:"A：HV20＋等風險",B:"B：Model 1＋等風險",C:"C：HV20＋α 風險預算",D:"D：Model 1＋α 風險預算"};  // 策略代號 → 中文名稱
+const sn = s => SN[s]||s;
+const short = i => i===ids.length-1 ? "現金" : `${ids[i]} ${research.names[ids[i]]||""}`;  // 「2330 台積電」
 const asset = i => i===ids.length-1 ? "現金" : `${names[i]} (${ids[i]})`;
 const colors = ["#1556b0","#824db5","#08749a","#b64174","#6d5ab9","#546e38","#b55a27","#3665d3","#896020","#4e3e81","#2a7594","#953d49","#816192","#697e32","#505f76","#008871"];
 const perc = x => Number.isFinite(x) ? (x*100).toFixed(2)+"%" : "—";
 const fmt = x => Number.isFinite(x) ? x.toFixed(4) : "—";
+const initialCapital = 300_000_000;
 const money = x => Number.isFinite(x) ? "NT$ "+Math.round(x).toLocaleString("zh-TW") : "—";
 const point = x => x==null?"—": (Math.abs(x)<1e-9?"":x>0?"↑ +":"↓ −")+(Math.abs(x)*100).toFixed(2)+" pp";
 const esc = x => String(x??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -109,7 +197,11 @@ function overview() {
  const valid=Number.isFinite(finalVol)&&Number.isFinite(research.target), pass=valid&&finalVol<=research.target+1e-9;
  const status=valid?(pass?"符合目標":"超出目標"):"資料不足";
  el("overview-metrics").innerHTML=[["投資組合總資產",money(b.nav)],["目標年化波動率",perc(research.target)],["純股票組合預測波動率",perc(b.stockVol)],["配置後預測波動率",perc(finalVol)]].map(([label,value],j)=>`<div class="panel"><span>${label}</span><strong>${value}</strong>${j===3?`<b class="${valid?(pass?"status-good":"status-risk"):""}">${status}</b>`:""}</div>`).join("");
- el("overview-ring").innerHTML=`<div class="mix-view"><div class="mix-ring" style="background:conic-gradient(var(--stock) ${equity*100}%,var(--cash) 0)"><strong>${money(b.nav)}</strong></div><div><p>股票 ${perc(equity)} · ${money(b.nav*equity)}</p><p>現金 ${perc(cash)} · ${money(b.nav*cash)}</p></div></div>`;
+ const netProfit = b.nav - initialCapital;
+ const profitText = !Number.isFinite(netProfit) ? "—" : (netProfit > 0 ? "+" : netProfit < 0 ? "−" : "") + money(Math.abs(netProfit));
+ const ring = el("overview-ring");
+ ring.innerHTML=`<div class="mix-view"><div class="mix-ring"><div class="mix-ring-center"><strong>${money(b.nav)}</strong></div></div><div class="mix-breakdown"><p>股票 ${perc(equity)} · ${money(b.nav*equity)}</p><p>現金 ${perc(cash)} · ${money(b.nav*cash)}</p><p class="mix-profit">累計淨損益 · <b class="${netProfit > 0 ? "status-good" : netProfit < 0 ? "status-risk" : ""}">${profitText}</b></p></div></div>`;
+ ring.querySelector(".mix-ring").style.setProperty("--equity-share", (equity * 100) + "%");
  el("execution-date").textContent=`決策日 ${week.date} · 成交日 ${b.exec} · 資產為成交日開盤調整前數額，含此前的回測損益與成本。`;
  el("overview-assets").innerHTML=table(["名稱","代號","Lasso 預測波動率","股票內部權重","最終權重","配置金額","較上期"],
   ids.map((id,j)=>[names[j],j===ids.length-1?"—":id,perc(b.vols[j]),perc(b.inner[j]),perc(b.weights[j]),money(b.nav*b.weights[j]),point(previous?b.weights[j]-previous.weights[j]:null)]),
@@ -120,15 +212,15 @@ function overview() {
   `<div class="alloc-group"><div class="alloc-plot"><div class="allocation-stack ${row.date===week.date?'current':''}">`+
   row.B.weights.map((w,j)=>`<div title="${esc(asset(j))} ${perc(w)} · ${money(w*row.B.nav)}" style="height:${w*100}%;background:${colors[j]};opacity:${focusAsset<0||focusAsset===j?1:.22}"></div>`).join("")+`</div></div>${row.date.slice(5)}</div>`).join("")+'</div></div>';
  const max=Math.ceil(Math.max(...week.A.weights,...b.weights)*10)/10||.1;
- el("overview-comparison").innerHTML=`<div class="alloc-axis" style="min-width:570px"><div class="axis-scale"><span>${perc(max)}</span><span>0%</span></div><div class="alloc-groups">`+
+ el("overview-comparison").innerHTML=`<div class="alloc-axis" style="min-width:680px"><div class="axis-scale"><span>${perc(max)}</span><span>0%</span></div><div class="alloc-groups">`+
   ids.map((id,j)=>{const a=week.A.weights[j],v=b.weights[j],title=esc(`${asset(j)} · A ${perc(a)} · B ${perc(v)} · B−A ${point(v-a)}`);
-    return `<div class="alloc-group"><div class="alloc-plot" title="${title}"><div class="bar-a" style="height:${a/max*100}%"></div><div class="bar-b" style="height:${v/max*100}%"></div></div>${esc(id)}</div>`;}).join("")+"</div></div>";
- el("overview-legend").innerHTML=ids.map((_,j)=>`<button type="button" data-asset="${j}" aria-pressed="${j===focusAsset}" title="${esc(asset(j))}"><i style="background:${colors[j]}"></i>${esc(ids[j])}</button>`).join("");
+    return `<div class="alloc-group"><div class="alloc-plot" title="${title}"><div class="bar-a" style="height:${a/max*100}%"></div><div class="bar-b" style="height:${v/max*100}%"></div></div>${esc(ids[j])}<small class="nm">${esc(j===ids.length-1?"":research.names[ids[j]]||"")}</small></div>`;}).join("")+"</div></div>";
+ el("overview-legend").innerHTML=ids.map((_,j)=>`<button type="button" data-asset="${j}" aria-pressed="${j===focusAsset}" title="${esc(asset(j))}"><i style="background:${colors[j]}"></i>${esc(short(j))}</button>`).join("");
 }
 function m1(){
  const k=el("m1-period").value, rows=research.m1[k], fields=["MAE","RMSE","QLIKE","IC"];
  el("m1-metrics").innerHTML=table(["模型",...fields],[...rows.map(r=>[r.model,...fields.map(f=>fmt(r[f]))]),["Lasso − HV20",...fields.map(f=>fmt(rows[0][f]-rows[1][f]))]]);
- el("m1-stocks").innerHTML=table(["股票","模型","共同樣本數","MAE","RMSE","QLIKE","Spearman"], research.byStock[k].map(r=>[r.sid,r.model,r.n,fmt(r.mae),fmt(r.rmse),fmt(r.qlike),fmt(r.spearman)]));
+ el("m1-stocks").innerHTML=table(["股票","模型","共同樣本數","MAE","RMSE","QLIKE","Spearman"], research.byStock[k].map(r=>[`${r.sid} ${research.names[r.sid]||""}`,r.model,r.n,fmt(r.mae),fmt(r.rmse),fmt(r.qlike),fmt(r.spearman)]));
  const decisions={tier_1_anchor:"第一層 · HV20 錨點",tier_1:"第一層",tier_2:"第二層",failed_screen:"未通過篩選",eligible:"未入選"};
  el("m1-features").innerHTML=table(["候選特徵","篩選結果","BH q","增量 p","標準化 Lasso 係數","模型使用"],research.featureScreen.map(r=>{
   const w=research.coefficients[r.feature];
@@ -138,14 +230,34 @@ function m1(){
 function m2(){
  const data=research.m2[P], rows=data.rows, strategy=el("m2-risk-strategy").value, risk=data.risk[strategy];
  el("m2-metrics").innerHTML=table(["策略","期末總資產","累積報酬","年化報酬","年化波動","Sharpe","最大回撤","交易成本","年化換手率"],
-  rows.map(r=>[r.策略,money(r.final),perc(r.cumulative),perc(r.年化報酬),perc(r.年化波動),fmt(r.Sharpe),perc(r.最大回撤),money(r.total_cost),perc(r.年化換手率)]));
+  rows.map(r=>[sn(r.策略),money(r.final),perc(r.cumulative),perc(r.年化報酬),perc(r.年化波動),fmt(r.Sharpe),perc(r.最大回撤),money(r.total_cost),perc(r.年化換手率)]));
  const strategies=["A","B","C","D"], shades=["#708098","#2563eb","#a64e76","#008871"];
  const dates=data.nav.A.map(d=>d.date.slice(0,10));
- const navSeries=strategies.map((s,i)=>({name:s,color:shades[i],dash:s==="C"||s==="D",values:data.nav[s].map(r=>r.nav)}));
- lineChart(el("ch-nav"),{label:"A–D 淨值",x:dates,yFmt:(v,focus)=>focus?money(v):Math.round(v/1e6)+" 百萬",series:navSeries});
- el("nav-note").textContent="A／B 為實線，C／D 為虛線。當 α = 0，A 與 C、B 與 D 會各自重疊。四組起始資金皆為 3 億元。";
+ const navSeries=strategies.map((s,i)=>({name:sn(s),color:shades[i],dash:s==="C"||s==="D",values:data.nav[s].map(r=>r.nav)}));
+ const baseline={name:"固定 15 檔等權重",color:"#a54e00",dash:true,values:data.equalWeight};
+ const sameNav = (first, second) => data.nav[first].length === data.nav[second].length &&
+   data.nav[first].every((row, i) => row.date === data.nav[second][i].date && row.nav === data.nav[second][i].nav);
+ const chartSeries = [["A","C"],["B","D"]].flatMap(([first, second]) => {
+   const firstSeries = navSeries[strategies.indexOf(first)];
+   const secondSeries = navSeries[strategies.indexOf(second)];
+   return sameNav(first, second) ? [{...firstSeries,name:first+"／"+second}] : [firstSeries,secondSeries];
+ });
+ const ref=D.periods[P].nav;
+ const passive={name:"0050 買進持有",color:"#9654d8",width:2.5,values:ref.ref.map(v=>v*initialCapital)};
+ const curves=[...chartSeries,baseline,passive];
+ const chart=el("ch-nav");
+ let legend=el("nav-benchmarks");
+ if(!legend){
+   legend=document.createElement("div");
+   legend.id="nav-benchmarks";
+   legend.className="legend";
+   chart.before(legend);
+ }
+ legend.innerHTML=curves.map(s=>'<span><i style="display:inline-block;width:22px;margin-right:6px;vertical-align:middle;border-top:3px '+(s.dash?'dashed':'solid')+' '+s.color+'"></i>'+s.name+'</span>').join("");
+ lineChart(chart,{label:"策略、15 檔等權重與 0050 買進持有淨值",x:dates,yFmt:(v,focus)=>focus?money(v):Math.round(v/1e6)+" 百萬",series:curves});
+ el("nav-note").textContent=dates[0]+" 至 "+dates.at(-1)+"，起始資金 3 億元。0050 按共同起始日還原收盤價買進持有，未另扣交易成本。等權重基準每週分成 15 份，不可交易的份額留現金。淨值相同的策略合併顯示。";
  lineChart(el("ch-dd"),{label:"A–D 回撤",x:dates,yMax:0,yFmt:perc,series:navSeries.map(r=>{
-  let peak=300_000_000;
+  let peak=initialCapital;
   return {...r,values:r.values.map(v=>{peak=Math.max(peak,v);return v/peak-1;})};
  })});
  const exposures=risk.map(r=>r.a);
@@ -157,19 +269,67 @@ function m2(){
   {name:"配置後預測",color:"#2563eb",values:risk.map(r=>r.after)},{name:"實際",color:"#008871",values:risk.map(r=>r.realized)}]});
  el("m2-target-attainment").innerHTML=table(["策略","配置後預測達標比例","實際波動率低於或等於目標比例","實際樣本週數"],"ABCD".split("").map(s=>{
   const all=data.risk[s], observed=all.filter(r=>Number.isFinite(r.realized));
-  return [s,perc(all.filter(r=>r.after<=r.target+1e-9).length/all.length),
+  return [sn(s),perc(all.filter(r=>r.after<=r.target+1e-9).length/all.length),
    perc(observed.filter(r=>r.realized<=r.target+1e-9).length/observed.length),observed.length];
  }));
+}
+function initAnalysis(){
+ const put=(id,h,rows)=>el("qa-"+id).innerHTML=table(h,rows);
+ const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+ const rates=[["2024-03-25",.0169],["2023-03-27",.01565],["2022-12-21",.0144],["2022-09-26",.01315],["2022-06-20",.0119],["2022-03-21",.01065],["1900",.00815]];
+ const checks=[],summary=[];
+ for(const k of ["val","post"])for(const s of ["A","B"]){
+   const d=research.m2[k],a=d.nav[s],r=d.rows.find(x=>x.策略===s),period=k==="val"?"驗證":"事後";
+   const e=a.slice(1).map((x,i)=>x.nav/a[i].nav-1-rates.find(t=>x.date>=t[0])[1]*(Date.parse(x.date)-Date.parse(a[i].date))/86400000/365);
+   const m=mean(e),sd=Math.sqrt(e.reduce((v,x)=>v+(x-m)**2,0)/(e.length-1)),sr=m/sd*Math.sqrt(252),g=(a.at(-1).nav/a[0].nav)**(252/e.length)-1;
+   checks.push([period+" "+s,e.length,fmt(sr),perc(g),Math.abs(sr-r.Sharpe)<.00005&&Math.abs(g-r.年化報酬)<.00005?"吻合":"請核對"]);
+   if(s==="B")summary.push([period,perc(m*252),perc(sd*Math.sqrt(252)),sr.toFixed(2)]);
+ }
+ put("check",["期間","報酬筆數","重算 Sharpe","重算年化報酬","對照原表"],checks);
+ put("sharpe",["期間","年化平均超額報酬","年化超額波動","Sharpe"],summary);
+ put("compare",["事後評估","年化報酬","年化波動","最大回撤","Sharpe"],[["B · Lasso","74.99%","26.42%","−23.56%","2.19"],["A · HV20","61.44%","24.86%","−23.78%","1.98"],["15 檔等權重","74.63%","30.37%","−28.51%","1.93"],["0050","60.11%","27.90%","−27.48%","1.76"]]);
+ put("loss",["期間","HV20 QLIKE","Lasso QLIKE","B 的 Sharpe"],[["驗證","0.497","0.398","−0.53"],["事後","0.659","0.660","2.19"]]);
+ el("qa-bars").innerHTML=[["A · HV20",-11.40],["B · Lasso",-10.35],["15 檔等權",-7.78],["0050",14.61]].map(([n,v])=>'<div>'+n+'<b><i style="left:'+Math.min(50,50+3*v)+'%;width:'+Math.abs(v*3)+'%;background:'+(v>0?'#2875cd':'#ce7037')+'"></i></b>'+v.toFixed(2)+'%</div>').join("");
+ function simulate(){
+  const p=+el("qa-pred").value,r=+el("qa-real").value,t=research.target,w=Math.min(1,t*100/p);
+  el("qa-p").textContent=p+"%";el("qa-r").textContent=r+"%";el("qa-fill").style.width=perc(w);
+  el("qa-sim").innerHTML="股票 "+perc(w)+"（"+money(initialCapital*w)+"） · 現金 "+perc(1-w)+"（"+money(initialCapital*(1-w))+"）<br>配置後預測 "+perc(w*p/100)+" · 模擬實際 "+perc(w*r/100)+" · "+(w*r>100*t+1e-8?"超過目標":"未超過目標");
+ }
+ function draw(){
+  const a=research.m2[el("qa-period").value].nav[el("qa-strategy").value],dates=a.map(x=>x.date.slice(0,10)),months=dates.map(x=>x.slice(0,7)),f=a.map((x,i)=>i?x.nav/a[i-1].nav:1),returns={};
+  months.forEach((m,i)=>returns[m]=(returns[m]??1)*f[i]);
+  const top=Object.keys(returns).sort((a,b)=>returns[b]-returns[a]).slice(0,3);
+  el("qa-top").textContent="最佳三個月　"+top.map(m=>m+"　"+perc(returns[m]-1)).join("　／　");
+  const cols=Array.from({length:12},(_,i)=>String(i+1).padStart(2,"0"));
+  el("qa-grid").innerHTML='<table><tr><th>年份</th>'+cols.map(c=>'<th>'+c+'月</th>').join("")+'</tr>'+[...new Set(dates.map(x=>x.slice(0,4)))].map(y=>'<tr><th>'+y+'</th>'+cols.map(c=>{
+   const v=returns[y+"-"+c]-1;
+   return isNaN(v)?"<td></td>":'<td style="background:rgba('+(v>=0?'47,133,220':'230,116,38')+','+Math.min(.48,.05+Math.abs(v)*1.6)+')">'+(v>0?"+":"")+(100*v).toFixed(1)+'</td>';
+  }).join("")+'</tr>').join("")+'</table>';
+  let wealth=a[0].nav;
+  const alt=f.map((v,i)=>wealth*=top.includes(months[i])?1:v),series=[{name:"原始",color:"#2875cd",values:a.map(x=>x.nav)}];
+  if(el("qa-zero").checked)series.push({name:"歸零情境",color:"#d47825",dash:true,values:alt});
+  const annual=v=>(v/a[0].nav)**(252/(a.length-1))-1;
+  const actual=annual(a.at(-1).nav),scenario=annual(wealth);
+  el("qa-why").textContent=(el("qa-period").value==="post"?"事後評估":"驗證期")+" · 策略 "+el("qa-strategy").value+"　若最佳三個月都沒有賺錢，其餘日報酬不變，年化報酬會從 "+perc(actual)+" 降至 "+perc(scenario)+"。"+(actual<0?"即使計入這三個月的漲幅，仍未彌補其他月份的虧損。":"其餘月份合計仍有獲利，但這三個月大幅拉高整體報酬。");
+  el("qa-out").textContent="首日收盤至期末累積報酬　原始 "+perc(a.at(-1).nav/a[0].nav-1)+"　／　歸零情境 "+perc(wealth/a[0].nav-1);
+  lineChart(el("qa-chart"),{label:"報酬集中度模擬",x:dates,series,yFmt:(v,t)=>t?money(v):(v/1e8).toFixed(1)+"億"});
+ }
+ for(const id of ["qa-strategy","qa-period","qa-zero"])el(id).onchange=draw;
+ el("qa-pred").oninput=el("qa-real").oninput=simulate;
+ simulate();draw();
 }
 function validation(){
  el("validation-baselines").innerHTML=table(["基準","Lasso − 基準","95% 下限","95% 上限"],research.baseline.map(r=>[r.baseline,fmt(r.diff),fmt(r.lo95),fmt(r.hi95)]));
  el("validation-crash").innerHTML=table(["窗口","急跌週數","QLIKE","實現波動率"],research.crash.map(r=>[r.L,r.急跌週數,fmt(r.QLIKE),perc(r.實現波動)]));
  el("validation-post").innerHTML=table(["窗口","Sharpe","年化報酬","年化波動","最大回撤"],research.postWindows.map(r=>[r.窗口,fmt(r.Sharpe),perc(r.年化報酬),perc(r.年化波動),perc(r.最大回撤)]));
 }
+const introBody=document.querySelector("#intro .intro-body");   // 研究說明頁：複製單頁儀表板裡的簡介內容
+if(introBody) el("guide-body").appendChild(introBody.cloneNode(true));
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>{
  const key=button.dataset.page;
  document.querySelectorAll("[data-page]").forEach(b=>b===button?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
  document.querySelectorAll("[data-view]").forEach(view=>view.hidden=view.dataset.view!==key);
+ if(key==="analysis")initAnalysis();
  if(key==="model1") renderPred();
  if(key==="model2"){renderPeriod();m2();}
  window.scrollTo(0,0);
@@ -186,6 +346,7 @@ select.addEventListener("change",overview);
 el("m1-period").addEventListener("change",m1);
 el("m2-risk-strategy").addEventListener("change",m2);
 document.querySelectorAll(".period-pick button").forEach(button=>button.addEventListener("click",m2));
+window.addEventListener("resize",()=>{if(!el("insights").hidden)el("qa-period").onchange?.();});
 let researchResize;
 window.addEventListener("resize",()=>{clearTimeout(researchResize);researchResize=setTimeout(()=>{if(!document.querySelector('[data-view="model2"]').hidden)m2();},180);});
 overview();m1();validation();

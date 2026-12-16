@@ -1,0 +1,6 @@
+V7 holdout executed once at 2026-12-10T15:39:53+08:00
+preregistration.md sha256 3ddc21157d8ab1f3f20fd7dbb986f154673fbeb842bcbde3a151ecbb9ddaa69c
+freeze.json sha256 0c2b2fac020a5b3942f7a29a9a3d3a937449a3d485122697344523edd26f5dc3
+frozen_rules.json sha256 d06248c3e5c035e7299b7bb31ec7edfee3cd8d316fa20e471bb8b8cce30e2696
+data snapshot 2026-12-09T09:14:07Z
+verdict (part 2) never resolves 
